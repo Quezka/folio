@@ -82,11 +82,10 @@ class ObjectPage(Page):
         self.placeholder.body.addWidget(hint)
         self.placeholder.body.addStretch()
         self.stack.addWidget(self.placeholder)
-        row = QHBoxLayout()
-        row.setSpacing(14)
-        row.addWidget(self.items)
-        row.addWidget(self.stack, 1)
-        self.root.addLayout(row, 1)
+        from quezka_ui.widgets import Split
+        row = Split("folio-objects")  # list | editor; one width for every object page
+        row.add(self.items, size=198).add(self.stack, 1)
+        self.root.addWidget(row, 1)
 
     def add_view(self, widget: QWidget) -> QWidget:
         self.stack.addWidget(widget)
