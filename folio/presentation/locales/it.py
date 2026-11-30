@@ -394,4 +394,5 @@ MESSAGES = {
     'See-through windows': 'Finestre trasparenti',
     'The desktop shows through, blurred. Takes effect the next time the app starts.': "Si vede il desktop dietro, sfocato. Vale dal prossimo avvio dell'app.",
     'On GNOME this needs the Blur my Shell extension.': "Su GNOME serve l'estensione Blur my Shell.",
+    'Tables, queries, forms and reports over a plain file': 'Tabelle, query, maschere e report in un semplice file',
 }

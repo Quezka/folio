@@ -21,8 +21,21 @@ def run(services: Services, argv: list[str], file: Path | None = None,
     from .main_window import MainWindow
 
     app = create_application(argv)
+    from pathlib import Path as _Path
+    from quezka_ui import splash as _splash
+    from .. import __version__
+    from .i18n import _ as _tr
+    # start-up screen (kit): app colour, icon, what it's doing; gone once the window is up
+    splash = _splash.Splash("Folio", _tr("Tables, queries, forms and reports over a plain file"), __version__,
+                            _Path(__file__).resolve().parents[1] / "assets" / "icon.svg", "#0F766E") \
+        if _splash.wanted(argv) else None
+    if splash is not None:
+        splash.show()
+        splash.step(splash.text("Building the interface…"), 0.6)
     window = MainWindow(services)
     window.show()
+    if splash is not None:
+        splash.finish()
     if file is not None:
         window.open_file(str(file))
     elif demo:
