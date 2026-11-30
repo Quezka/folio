@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.12.0] - 2026-11-30
+
+- **Resizable panes:** drag the gap between panels to make them wider or narrower; the app remembers the sizes. (Suite kit 0.16.0.)
+
 ## [0.11.1] - 2026-11-16
 
 - **Lists and menus open right under their box** when you chose an interface size other than 100% on GNOME (kit 0.15.1).
