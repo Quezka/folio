@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.12.1] - 2026-11-30
+
+- **Start-up screen:** a card in the app's colour with its icon, version and progress shows while it opens, like Quire's. (Suite kit 0.17.0.)
+
 ## [0.12.0] - 2026-11-30
 
 - **Resizable panes:** drag the gap between panels to make them wider or narrower; the app remembers the sizes. (Suite kit 0.16.0.)
