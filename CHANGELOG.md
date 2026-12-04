@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.0] - 2026-12-04
+
+- **Folio is now written in Rust.** Your databases open as before: the same SQLite files, saved queries, forms, reports and relationship layouts.
+- Access files still work through the same helper: convert them, export to Access, or edit an .accdb in place.
+- Reports export to PDF. Updates now come through Quay.
+
 ## [0.12.1] - 2026-11-30
 
 - **Start-up screen:** a card in the app's colour with its icon, version and progress shows while it opens, like Quire's. (Suite kit 0.17.0.)

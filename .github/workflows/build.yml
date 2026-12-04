@@ -1,5 +1,9 @@
 name: build
 
+# Folio is the Rust app from suite-rs (crates/folio), built at the commit in suite-rs.ref.
+# The Python app in folio/ is frozen at its last Python version (kept for reference and the parity fixtures).
+# A tag vX.Y.Z publishes the .deb and the Windows setup; Quay picks them up.
+
 on:
   push:
     branches: [main]
@@ -7,40 +11,31 @@ on:
   pull_request:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
-      - run: pip install -e . pytest
-      - run: pytest -q
-        env:
-          QT_QPA_PLATFORM: offscreen
-
   package-linux:
-    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out suite-rs at the pinned commit
+        run: |
+          git clone --quiet https://github.com/Quezka/suite-rs.git suite-rs
+          git -C suite-rs checkout --quiet "$(cat suite-rs.ref)"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
+          workspaces: suite-rs
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libdbus-1-dev
+      - name: Test
+        run: cargo test --release -p folio --manifest-path suite-rs/Cargo.toml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
-      - run: pip install -e ".[build]"
-      - run: python scripts/build.py --deb
-        env:
-          QT_QPA_PLATFORM: offscreen
+      - name: Build and package
+        run: |
+          python3 scripts/build_java.py
+          cargo build --release -p folio --bin folio --manifest-path suite-rs/Cargo.toml
+          version=$(grep -m1 '^version' suite-rs/crates/folio/Cargo.toml | cut -d'"' -f2)
+          scripts/build_deb.sh suite-rs/target/release/folio "$version" dist
       - uses: actions/upload-artifact@v4
         with:
           retention-days: 1
@@ -48,25 +43,50 @@ jobs:
           path: dist/*.deb
 
   package-windows:
-    needs: test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Check out suite-rs at the pinned commit
+        shell: bash
+        run: |
+          git clone --quiet https://github.com/Quezka/suite-rs.git suite-rs
+          git -C suite-rs checkout --quiet "$(cat suite-rs.ref)"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
         with:
-          python-version: "3.12"
+          workspaces: suite-rs
+      - name: Build
+        run: cargo build --release -p folio --bin folio --manifest-path suite-rs/Cargo.toml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+      - name: Build the Access helper and a small Java runtime
+        shell: bash
+        run: python scripts/build_java.py --runtime
       - name: Install Inno Setup (if the runner lacks it)
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup -y --no-progress
           }
-      - run: pip install -e ".[build]"
-      - run: python scripts/build.py --installer
+      - name: Make the setup
+        shell: bash
+        env:
+          # Git Bash would turn ISCC's /D... switches into paths.
+          MSYS_NO_PATHCONV: "1"
+          MSYS2_ARG_CONV_EXCL: "*"
+        run: |
+          version=$(grep -m1 '^version' suite-rs/crates/folio/Cargo.toml | cut -d'"' -f2)
+          mkdir -p app dist
+          cp suite-rs/target/release/folio.exe app/Folio.exe
+          mkdir -p app/java && cp build/java/FolioAccess.jar app/java/
+          cp -r build/jre app/jre
+          app/Folio.exe --write-icon dist/folio.ico
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
+            "/DAppVersion=$version" "/DPublisher=Quezka" "/DHomepage=https://github.com/Quezka/folio" \
+            "/DSourceDir=$(cygpath -w "$PWD/app")" "/DIconFile=$(cygpath -w "$PWD/dist/folio.ico")" \
+            "/DOutputDir=$(cygpath -w "$PWD/dist")" packaging/folio.iss
       - uses: actions/upload-artifact@v4
         with:
           retention-days: 1
@@ -84,9 +104,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check the tag matches the app version
         run: |
-          version=$(python3 -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('folio/__init__.py').read()).group(1))")
+          git clone --quiet https://github.com/Quezka/suite-rs.git suite-rs
+          git -C suite-rs checkout --quiet "$(cat suite-rs.ref)"
+          version=$(grep -m1 '^version' suite-rs/crates/folio/Cargo.toml | cut -d'"' -f2)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match folio.__version__ ($version)"
+            echo "::error::Tag $GITHUB_REF_NAME does not match the Rust Folio version ($version)"
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -102,14 +124,12 @@ jobs:
 
           ## Install
 
-          **Debian / Ubuntu:** `sudo apt install ./folio_*_amd64.deb`. Folio appears in your
-          app menu, and `.folio` files open with it. Access files (.accdb) use Java, which the
-          package pulls in (`default-jre-headless`).
+          **Debian / Ubuntu:** `sudo apt install ./folio_*_amd64.deb`. Folio appears in your app menu.
+          Access files need Java, which the package pulls in (`default-jre-headless`).
 
-          **Windows:** download `Folio-…-windows-x64-setup.exe` and run it. It installs for your
-          user (no admin needed) and opens `.folio` files. It carries its own small Java runtime for
-          Access files, so nothing else needs installing. It isn't code-signed, so SmartScreen
-          may warn you: choose *More info → Run anyway*.
+          **Windows:** download `Folio-…-windows-x64-setup.exe` and run it (Java for Access files is included).
+          It installs for your user (no admin needed). It isn't code-signed, so SmartScreen may warn you:
+          choose *More info → Run anyway*.
           NOTES
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Folio $VERSION" \
             --notes-file notes.md artifacts/Folio-Linux/*.deb artifacts/Folio-Windows/*-setup.exe

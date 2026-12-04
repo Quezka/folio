@@ -3,6 +3,9 @@
 A friendlier take on the desktop database, in the spirit of [Quire](../quire) and
 [Ligature](../ligature): tables, queries, forms and reports in one file you can keep.
 
+Since 0.13 the app is written in Rust in [suite-rs](https://github.com/Quezka/suite-rs) (`crates/folio`); this
+repository holds its packaging, the Access helper (`java/`) and releases, and the Python version (frozen at 0.12) in `folio/`.
+
 - **Tables** in a spreadsheet-like datasheet: typed columns, links shown by name with a
   drop-down, search, sort, filter by value, and undo/redo for every edit. A designer for fields,
   keys, required/unique/default values and links. CSV import (types guessed) and export.
