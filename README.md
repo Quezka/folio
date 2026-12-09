@@ -21,8 +21,18 @@ repository holds its packaging, the Access helper (`java/`) and releases, and th
 
 English, Italian and Russian. Light and dark. GPL-3.0-or-later.
 
-## Run
+## Run from source
 
-    python -m venv .venv && .venv/bin/pip install -e . pytest
-    .venv/bin/folio --demo
-    QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
+Folio is written in Rust. The code lives in [suite-rs](https://github.com/Quezka/suite-rs) (`crates/folio`), with the
+rest of the suite; this repository holds the release builds, which CI makes from the suite-rs commit in
+`suite-rs.ref`, and the frozen Python version in `folio/`, kept only as the reference for file compatibility.
+
+```sh
+git clone https://github.com/Quezka/suite-rs && cd suite-rs
+cargo run --release -p folio -- --demo
+cargo test -p folio
+```
+
+Releases (Linux `.deb`, Windows setup) are on the [releases page](https://github.com/Quezka/folio/releases), or
+install and update Folio with Quay.
+

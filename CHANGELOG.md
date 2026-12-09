@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.13.1] - 2026-12-09
+
+- **One look everywhere:** buttons, dropdowns, list rows and toolbar buttons now look and respond the same in every suite app: a soft highlight under the pointer, a press effect, and a clear ring around whatever has the keyboard focus. Dropdowns open the suite's own menu instead of the plain one.
+
 ## [0.13.0] - 2026-12-04
 
 - **Folio is now written in Rust.** Your databases open as before: the same SQLite files, saved queries, forms, reports and relationship layouts.
