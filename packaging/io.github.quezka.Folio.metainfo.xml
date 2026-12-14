@@ -56,6 +56,9 @@
 
   <!-- Newest first. Every released version needs an entry; tests enforce it. -->
   <releases>
+    <release version="0.14.0" date="2026-12-14">
+      <description><p>A fresh look: bigger text and buttons, helpful empty pages, dialog buttons always visible, and screens that fit small laptops.</p></description>
+    </release>
     <release version="0.13.2" date="2026-12-10"/>
     <release version="0.13.1" date="2026-12-09"/>
     <release version="0.13.0" date="2026-12-04">
